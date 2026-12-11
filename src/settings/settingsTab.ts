@@ -270,6 +270,8 @@ export class FileclassSettingTab extends PluginSettingTab {
 				toggle.setValue(this.plugin.settings.insertRequiredFieldsOnly).onChange(async (value) => {
 					this.plugin.settings.insertRequiredFieldsOnly = value;
 					await this.plugin.saveSettings();
+					// The Properties button's count follows this preference; redraw it now, not on the next edit.
+					this.plugin.propertyButtons.refreshNow();
 				})
 			);
 

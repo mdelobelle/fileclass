@@ -35,7 +35,7 @@ import {
 	safeFileName,
 	uniquePath,
 } from "../schema/newNote";
-import { isRootField } from "../schema/field";
+import { Field, isRootField } from "../schema/field";
 import { assignPropertyTypes } from "../io/propertyTypes";
 import { strayFrontmatter } from "../schema/strayFrontmatter";
 import { modalTitle } from "../ui/modalTitle";
@@ -307,6 +307,8 @@ export async function createClassNote(plugin: FileclassPlugin, req: NoteCreation
 		}
 	);
 	warnings.push(...plan.warnings);
+	// The keys this note ends up carrying; only those get a property type (#207).
+	let written: Field[] = [];
 	await app.fileManager.processFrontMatter(target, (fm: Record<string, unknown>) => {
 		const has = (name: string): boolean => Object.prototype.hasOwnProperty.call(fm, name);
 		const alias = plugin.settings.fileClassAlias;
@@ -329,11 +331,12 @@ export async function createClassNote(plugin: FileclassPlugin, req: NoteCreation
 		// A seed overwrites whatever the template left on its own field — see the header. Later seeds
 		// win over earlier ones, so the caller puts the most specific last.
 		for (const { field, value } of plan.writes) fm[field] = value;
+		written = fields.filter((f) => Object.prototype.hasOwnProperty.call(fm, f.name));
 	});
 
 	// Same as inserting into an existing note: the class's fields are properties now, so their
 	// types are Obsidian's to know rather than to infer (#207).
-	assignPropertyTypes(app, fields);
+	assignPropertyTypes(app, written);
 
 	void logEvent(plugin, "INFO", "schema.note-created", `${req.fileClass}: created ${target.path}`, {
 		fileClass: req.fileClass,

@@ -14,7 +14,7 @@ import { App, Modal, Notice, Setting, TFile } from "obsidian";
 import { logEvent } from "../log/schemaLog";
 
 import type FileclassPlugin from "../../main";
-import { missingRootFields } from "../fields/missingFields";
+import { missingRootFields, settingsScope } from "../fields/missingFields";
 import { hasFieldKey } from "../io/read";
 import { insertMissingFields } from "./insertMissingFields";
 import { makeStickyFooter } from "../ui/modalFooter";
@@ -53,7 +53,11 @@ export async function bulkInsertMissingFields(
 ): Promise<void> {
 	const candidates = notesMissingFields(plugin, fileClassName);
 	if (!candidates.length) {
-		new Notice(`Fileclass: every note of "${fileClassName}" already has its fields.`);
+		new Notice(
+			settingsScope().requiredOnly
+				? `Fileclass: every note of "${fileClassName}" already has its required fields.`
+				: `Fileclass: every note of "${fileClassName}" already has its fields.`
+		);
 		return;
 	}
 	const confirmed = await new Promise<boolean>((resolve) => {

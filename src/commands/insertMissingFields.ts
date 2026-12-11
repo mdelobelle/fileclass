@@ -6,7 +6,7 @@
  */
 import { App, Notice, TFile } from "obsidian";
 
-import { missingRootFields } from "../fields/missingFields";
+import { missingRootFields, settingsScope } from "../fields/missingFields";
 import { defaultValueFor } from "../fields/support";
 import { assignPropertyTypes } from "../io/propertyTypes";
 import { reorderFrontmatter } from "../io/reorderFrontmatter";
@@ -68,7 +68,7 @@ export async function insertMissingFields(
 	assignPropertyTypes(app, inserted);
 
 	if (!inserted.length) {
-		if (!silent && !quiet) new Notice("Fileclass: no missing fields to insert.");
+		if (!silent && !quiet) new Notice(settingsScope().requiredOnly ? "Fileclass: no missing required fields to insert." : "Fileclass: no missing fields to insert.");
 		return 0;
 	}
 	// A second write, deliberately: the reorder needs the keys to exist before it can place

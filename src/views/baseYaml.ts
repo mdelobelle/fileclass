@@ -64,7 +64,15 @@ export type FilterClause = string | { or: string[] };
  * (every single-class note kept its row), so one clause covers both.
  */
 export function fileClassFilterClause(alias: string, fileClassName: string): string {
-	return `${alias}.containsAny(${JSON.stringify(fileClassName)})`;
+	return `${propertyRef(alias)}.containsAny(${JSON.stringify(fileClassName)})`;
+}
+
+/**
+ * A frontmatter key as a Bases expression. A key such as `:Classes` or `file-class` is valid YAML
+ * but does not parse as a bare identifier, so it is read through `note["…"]`.
+ */
+function propertyRef(key: string): string {
+	return /^[\p{L}_][\p{L}\p{N}_]*$/u.test(key) ? key : `note[${JSON.stringify(key)}]`;
 }
 
 /**
@@ -123,7 +131,9 @@ export function isGeneratedScopeFilter(filters: unknown, scope: ClassScope): boo
 	if (typeof only === "string") {
 		return (
 			only === fileClassFilterClause(scope.alias, scope.name) ||
-			only === legacyFileClassFilterClause(scope.alias, scope.name)
+			only === legacyFileClassFilterClause(scope.alias, scope.name) ||
+			// Written before odd keys were wrapped in `note[…]`: still ours, so a sync repairs it.
+			only === `${scope.alias}.containsAny(${JSON.stringify(scope.name)})`
 		);
 	}
 	if (!only || typeof only !== "object" || Object.keys(only).length !== 1) return false;
@@ -131,7 +141,7 @@ export function isGeneratedScopeFilter(filters: unknown, scope: ClassScope): boo
 	if (!Array.isArray(clauses)) return false;
 	const alias = escapeForRegExp(scope.alias);
 	const generated = new RegExp(
-		`^(?:${alias}\\.containsAny\\(|${alias} == |file\\.inFolder\\(|file\\.hasTag\\()`
+		`^(?:${escapeForRegExp(propertyRef(scope.alias))}\\.containsAny\\(|${alias}\\.containsAny\\(|${alias} == |file\\.inFolder\\(|file\\.hasTag\\()`
 	);
 	return (clauses as unknown[]).every((c) => typeof c === "string" && generated.test(c));
 }
@@ -223,7 +233,8 @@ export function fieldValuesInFilter(filters: unknown, fieldNames: readonly strin
  * beside the class one.
  */
 export function classesNamedInFilter(filters: unknown, alias: string): string[] {
-	const escaped = escapeForRegExp(alias);
+	// Either spelling of the key: bare, or wrapped by `propertyRef`.
+	const escaped = `(?:${escapeForRegExp(alias)}|${escapeForRegExp(propertyRef(alias))})`;
 	// `containsAny` takes **several** names — `containsAny("Book", "Comic")` is one clause about two
 	// classes. Reading only the first said "this is a Book table", which would have put a wrong
 	// `New Book` on a table about both; the call's whole argument list is read.

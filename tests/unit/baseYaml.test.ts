@@ -536,3 +536,19 @@ describe("a real vault's Tasks base", () => {
 		expect(fieldValuesInFilter(both(week), ["Status"])).toEqual([]);
 	});
 });
+
+describe("a fileClass alias that is not a bare identifier (#215)", () => {
+	const scope = { alias: ":Classes", name: "Book" };
+	const clause = 'note[":Classes"].containsAny("Book")';
+
+	it("is read through note[…] and still recognised as ours", () => {
+		expect(fileClassViewFilter(scope)).toEqual({ and: [clause] });
+		expect(isGeneratedScopeFilter({ and: [clause] }, scope)).toBe(true);
+		expect(isGeneratedScopeFilter({ and: [{ or: [clause, 'file.hasTag("b")'] }] }, scope)).toBe(true);
+		expect(classesNamedInFilter({ and: [clause] }, scope.alias)).toEqual(["Book"]);
+	});
+
+	it("still recognises the broken filter an earlier version wrote, so a sync repairs it", () => {
+		expect(isGeneratedScopeFilter({ and: [':Classes.containsAny("Book")'] }, scope)).toBe(true);
+	});
+});
